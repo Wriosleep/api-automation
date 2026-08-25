@@ -41,7 +41,7 @@ start report.html                     # 用浏览器打开报告
 | `test_a6.py` | `@pytest.mark.parametrize` 参数化数据驱动 | ✅ 全绿 |
 | `test_nikoapp.py` | 真实项目用例：探测先行 + 断言 + xfail 留档 | ✅ 2 passed, 1 xfailed |
 
-## 四、核心概念速查（面试能背版）
+## 四、核心概念速查
 
 - **请求 vs 响应**：请求 = 问服务器要东西，响应 = 服务器给的。**接口测试抓的是响应。**
 - **GET vs POST**：GET 是取，POST 是送。`requests.post(url, json={...})` 把 dict 转 JSON 放 body，并自动加 `Content-Type: application/json`。
