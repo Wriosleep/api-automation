@@ -15,9 +15,10 @@ jobs:
               with:
                 python-version: "3.13"
             # 装以来的依赖包，运行 pytest 测试，并生成测试报告
-            - run: pip install requests pytest allure-pytest
+            - run: pip install requests pytest allure-pytest pytest-rerunfailures
             # 只跑能进CI的两个文件，存 Allure 原始底稿
-            - run: python -m pytest test_a5.py test_a6.py --alluredir=allure-results
+            # httpbin.org 免费服务云端经常 502/504：最多重试2次，只对5xx重试，真错不重试
+            - run: python -m pytest test_a5.py test_a6.py --alluredir=allure-results --reruns 2 --only-rerun "5\d\d"
             # 把 Allure 底稿作为"产物"上传，Actions 页面能下载
             - uses: actions/upload-artifact@v4
               with:

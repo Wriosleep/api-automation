@@ -16,8 +16,7 @@ import pytest
 ])
 def test_get_returns_200(url):
     r = requests.get(url)
-    assert r.status_code == 200
-    f"{url} 返回了 {r.status_code}"
+    assert r.status_code == 200, f"{url} 返回了 {r.status_code}"
 
 #  发请求(GET/POST) → 抓响应 → 解析取值 → 断言
 #       ↓ 升级
