@@ -1,0 +1,32 @@
+name : pytest
+# 触发条件：push 到 main 就开跑
+on:
+  push:
+    branches: [ main ]
+
+jobs:
+    test:
+        # 云端机器是 Ubuntu
+        runs-on: ubuntu-latest
+        steps:
+            # 代码拉到云端机上，装载 Python 3.13云端环境
+            - uses: actions/checkout@v4
+            - uses: actions/setup-python@v5
+              with:
+                python-version: "3.13"
+            # 装以来的依赖包，运行 pytest 测试，并生成测试报告
+            - run: pip install requests pytest pytest-html
+            # 只跑能进CI的两个文件
+            - run: python -m pytest test_a5.py test_a6.py --html=report.html
+            # 把生成的 report.html 作为"产物"上传，Actions 页面能下载
+            - uses: actions/upload-artifact@v4
+              with:
+                name: pytest-report
+                path: report.html
+
+# GitHub Actions——把测试接进 CI。
+# 正好仓库下午刚建好，让它从"静态存档"变成"活的"。
+#  CI（持续集成）：代码一 push 到 GitHub，云端自动替你跑测试。
+# 记得检查全局：test_nicoapp.py 项目在虚拟机里不在本地， CI连不到就会挂
+# 测试要分层，环境依赖测试（要真实服务/设备/数据库的）不放进 CI，
+# CI里只跑可重复的测试。
