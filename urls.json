@@ -1,0 +1,6 @@
+[
+    "https://httpbin.org/get",
+    "https://httpbin.org/status/200",
+    "https://httpbin.org/user-agent",
+    "https://httpbin.org/ip"
+]

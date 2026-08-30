@@ -5,3 +5,6 @@ __pycache__/
 # Allure 产物：底稿和报告每次跑都会重新生成，不进仓库
 allure-results/
 allure-report/
+
+# 本地练手文件夹：demo 文件 / 实验代码，留着看但不上传
+practice/

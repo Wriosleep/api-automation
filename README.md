@@ -9,7 +9,9 @@
 | Python | 3.13.14（Microsoft Store 版，`C:\Users\66400\AppData\Local\Microsoft\WindowsApps\`） |
 | requests | 2.32.3 |
 | pytest | 9.1.1 |
-| pytest-html | 4.2.0（可视化报告） |
+| pytest-html | 4.2.0（可视化报告，已被 Allure 取代） |
+| allure-pytest | 2.16.0（Allure 报告插件：跑测试时存 JSON 底稿） |
+| pytest-rerunfailures | 16.6（重试：`--reruns 2 --only-rerun "5\d\d"`） |
 
 > **坑**：本机装了三个 Python。能跑 pytest 的是 WindowsApps 那个（PATH 第一位，Code Runner 默认用它）。终端默认进 conda base（`D:\develop\miniconda3`），它**没装 pytest**。
 >
@@ -22,24 +24,59 @@
 ```bash
 conda deactivate                      # 先退出 conda base
 cd E:/2026/api-automation
-python -m pytest test_a5.py           # 跑单个文件
-python -m pytest test_nikoapp.py --html=report.html   # 跑完生成 HTML 报告
-start report.html                     # 用浏览器打开报告
+# 跑测试（httpbin 抖动自动重试，只对 5xx 重试）
+python -m pytest test_a5.py test_a6.py --reruns 2 --only-rerun "5\d\d"
+# 要 Allure 报告：跑的时候加 --alluredir，再烤再开
+python -m pytest test_a5.py test_a6.py --alluredir=allure-results --reruns 2 --only-rerun "5\d\d"
+allure generate allure-results -o allure-report --clean   # 底稿烤成 HTML
+allure open allure-report                                 # 起本地服务，浏览器打开
 ```
 
 > pytest 文件**不能右键"运行"**（函数没被调用，只输出空结果），必须命令行跑。
 
 ## 三、文件与进度
 
-| 文件 | 覆盖内容 | 状态 |
+### a 系列：练手脚本（requests 逐级递进，先跑脚本再转测试）
+
+| 文件 | 干了什么 | 状态 |
 |---|---|---|
-| `a1.py` | `requests.get()` + `assert` 状态码；读 traceback | ✅ 全绿 |
-| `a2.py` | `for` 循环遍历 URL 挨个检查；assert 备注带上下文 | ✅ 全绿 |
-| `a3.py` | `r.json()` 解析响应体；dict 按 key 取值；`in` 包含断言 | ✅ 全绿 |
-| `a4.py` | POST + `json=` 参数发数据；回显校验 | ✅ 全绿 |
-| `test_a5.py` | pytest 化：一个函数一个用例；失败报告阅读 | ✅ 全绿 |
-| `test_a6.py` | `@pytest.mark.parametrize` 参数化数据驱动 | ✅ 全绿 |
-| `test_nikoapp.py` | 真实项目用例：探测先行 + 断言 + xfail 留档 | ✅ 2 passed, 1 xfailed |
+| `lesson1_basic.py` | 演示版：完整骨架 + 注释，requests + assert | ✅ |
+| `a1.py` | requests.get()` + `assert` 看状态码 | ✅ |
+| `a2.py` | `for` 循环遍历 URL 挨个检查；assert 备注带上下文 | ✅ |
+| `a3.py` | `r.json()` 解析响应体；dict 取值；`in` 包含断言 | ✅ |
+| `a4.py` | POST + `json=` 发数据；回显校验 | ✅ |
+
+### test 系列：pytest 测试文件（a 系列升级成正式用例）
+
+| 文件 | 干了什么 | 状态 |
+|---|---|---|
+| `test_a5.py` | pytest 化：一个函数一个用例；4 个 httpbin 接口用例（GET/POST） | ✅ |
+| `test_a6.py` | 参数化数据驱动：一份逻辑 × 多组数据；URL 从 `urls.json` 外置读入 | ✅ |
+| `test_nikoapp.py` | 真实项目用例（自己部署的 Java 服务）：探测先行 + 断言 + xfail 留档 | ✅ 2 passed, 1 xfailed |
+
+### 数据文件
+
+| 文件 | 干了什么 |
+|---|---|
+| `urls.json` | test_a6 的 URL 参数数据。改这里 = 加/删用例，代码不用动 |
+
+### practice：本地练手 / 演示（不进仓库，`.gitignore` 已忽略）
+
+| 文件 | 干了什么 |
+|---|---|
+| `practice/e502_script.py` | 脚本：GET `/status/502`，看原始 502 状态码 |
+| `practice/demo_e502.py` | 演示"稳定失败"：断言 502=200，重试救不了（石头） |
+| `practice/demo_flaky_sim.py` | 演示"瞬时抖动"：第一次坏第二次好，重试能接住（风） |
+
+### 工程配置
+
+| 文件 | 干了什么 |
+|---|---|
+| `.github/workflows/pytest.yml` | CI：push 到 main 自动跑 test_a5/a6，存 Allure 底稿并上传（含 5xx 重试） |
+| `.gitignore` | 忽略生成物：`allure-results/` `allure-report/` `__pycache__/` `practice/` |
+| `report.html` `assets/` | 旧 pytest-html 报告产物（历史遗留，已提交，不再生成） |
+
+> 生成物：`allure-results/`（Allure 底稿）、`allure-report/`（烤好的报告）每次跑完自动生成，已忽略不上传。
 
 ## 四、核心概念速查
 
@@ -50,7 +87,7 @@ start report.html                     # 用浏览器打开报告
 - **pytest**：收集（`test_` 开头函数全部找到）→ 执行 → 报告。一个函数 = 一个独立用例，挂一个不影响其他。
 - **失败报告五件套**：谁挂 / 哪组数据（参数化名字带数据）/ 实际 vs 期望 / `where` 值来源 / `文件:行号`。
 - **参数化**：`@pytest.mark.parametrize("url", [数据...])`，参数名必须等于函数形参；一份逻辑 × 多组数据 = 多个用例。
-- **失败处置三分类**：测试错 → 改测试；系统错 → 报缺陷；说不清 → 问开发。
+- **失败处置四分类**：测试错 → 改测试；系统错 → 报缺陷；说不清 → 问开发；外部依赖不稳 → 重试或换靶子。
 - **xfail**：`@pytest.mark.xfail(reason="...")` 已知问题留档，报告显示 `x` 而非红 `F`；修复后变 `xpass` 提醒摘标记。
 
 ## 五、真实项目案例：test_nikoapp.py
@@ -83,7 +120,9 @@ def test_unknown_path_returns_404():
 
 ## 六、下一步
 
-- [ ] Allure 报告（豪华版可视化，简历硬料）
-- [ ] 数据驱动外置：参数数据从 CSV/JSON 文件读（测开"数据驱动"完整形态）
-- [ ] 测试接入 GitHub Actions（push 自动跑 pytest，与运维线 DevOps 简历条目合流）
-- [ ] 抓包 Charles/Fiddler、Postman 对照、SQL 断言
+- [x] Allure 报告（本地 + CI）
+- [x] 数据驱动外置（urls.json）
+- [x] 测试接入 GitHub Actions（push 自动跑 pytest）
+- [ ] Allure 加料：severity / steps / 截图
+- [ ] GitHub Pages 托管报告（报告变网址）
+- [ ] CSV 数据变体、抓包 Charles/Fiddler、Postman 对照、SQL 断言

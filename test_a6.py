@@ -4,16 +4,11 @@
 
 import requests
 import pytest
+import json
 
 # 装饰器 -- 给下面的函数贴标签
-# 告诉pytest：这个函数要按我给的清单跑多遍
-# 第一参数 "url" —— 字符串，必须和函数参数名一模一样
-# 第二参数 [...] —— 数据清单，列表里每个元素就是一轮用例
-@pytest.mark.parametrize("url", [
-    "https://httpbin.org/get",
-    "https://httpbin.org/status/200",
-    "https://httpbin.org/user-agent",
-])
+urls = json.load(open("urls.json"))
+@pytest.mark.parametrize("url", urls)
 def test_get_returns_200(url):
     r = requests.get(url)
     assert r.status_code == 200, f"{url} 返回了 {r.status_code}"
