@@ -1,3 +1,7 @@
 __pycache__/
 *.pyc
 .pytest_cache/
+
+# Allure 产物：底稿和报告每次跑都会重新生成，不进仓库
+allure-results/
+allure-report/

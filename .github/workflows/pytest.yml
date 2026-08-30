@@ -15,14 +15,14 @@ jobs:
               with:
                 python-version: "3.13"
             # 装以来的依赖包，运行 pytest 测试，并生成测试报告
-            - run: pip install requests pytest pytest-html
-            # 只跑能进CI的两个文件
-            - run: python -m pytest test_a5.py test_a6.py --html=report.html
-            # 把生成的 report.html 作为"产物"上传，Actions 页面能下载
+            - run: pip install requests pytest allure-pytest
+            # 只跑能进CI的两个文件，存 Allure 原始底稿
+            - run: python -m pytest test_a5.py test_a6.py --alluredir=allure-results
+            # 把 Allure 底稿作为"产物"上传，Actions 页面能下载
             - uses: actions/upload-artifact@v4
               with:
-                name: pytest-report
-                path: report.html
+                name: allure-results
+                path: allure-results
 
 # GitHub Actions——把测试接进 CI。
 # 正好仓库下午刚建好，让它从"静态存档"变成"活的"。
