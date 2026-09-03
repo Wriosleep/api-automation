@@ -1,25 +1,23 @@
-# 参数化的思路是：
-# 测试逻辑只写一份，数据单独抽出来，
-# 一份逻辑 × 多组数据 = 多个用例。
+# 数据驱动：一份逻辑 × 多组数据 = 多个用例。
+# 数据放在 data/urls.json（数据层），用 Path 锚定——换目录跑也不会找不到。
 
-import requests
-import pytest
 import json
+from pathlib import Path
 
-# 装饰器 -- 给下面的函数贴标签
-urls = json.load(open("urls.json"))
+import pytest
+
+from core.client import api_get
+
+# __file__ 是本文件所在目录（项目根），data/ 从其下取
+DATA = Path(__file__).parent / "data" / "urls.json"
+urls = json.load(open(DATA, encoding="utf-8"))
+
+
 @pytest.mark.parametrize("url", urls)
 def test_get_returns_200(url):
-    r = requests.get(url)
+    r = api_get(url)
     assert r.status_code == 200, f"{url} 返回了 {r.status_code}"
 
-#  发请求(GET/POST) → 抓响应 → 解析取值 → 断言
-#       ↓ 升级
-#  pytest 用例（一个函数一个用例，独立报告）
-#       ↓ 升级
-#  参数化数据驱动（一份逻辑 × 多组数据）
 
-#  python -m pip install pytest-html
-#  python -m pytest test_a6.py --html=report.html
-#  start report.html
-#  网页显示报告，可升级为Allure报告，Allure报告更好看，功能更强大。
+# 加用例 = 往 data/urls.json 加一行，代码零改动。
+# 这就是"数据分离"的价值：非开发也能维护测试数据。

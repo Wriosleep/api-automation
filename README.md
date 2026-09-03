@@ -50,15 +50,15 @@ allure open allure-report                                 # 起本地服务，�
 
 | 文件 | 干了什么 | 状态 |
 |---|---|---|
-| `test_a5.py` | pytest 化：一个函数一个用例；4 个 httpbin 接口用例（GET/POST） | ✅ |
-| `test_a6.py` | 参数化数据驱动：一份逻辑 × 多组数据；URL 从 `urls.json` 外置读入 | ✅ |
-| `test_nikoapp.py` | 真实项目用例（自己部署的 Java 服务）：探测先行 + 断言 + xfail 留档 | ✅ 2 passed, 1 xfailed |
+| `test_a5.py` | 用例层：4 个 httpbin 接口用例（GET/POST），只留断言，发请求走 `core/client` | ✅ 4 passed |
+| `test_a6.py` | 用例层：参数化数据驱动，URL 从 `data/urls.json` 外置读入（Path 锚定） | ✅ 4 passed |
+| `test_nikoapp.py` | 用例层：真实项目用例（VM 服务），切 `core/client` + xfail 留档 | ⚠️ 依赖 VM 在线 |
 
 ### 数据文件
 
 | 文件 | 干了什么 |
 |---|---|
-| `urls.json` | test_a6 的 URL 参数数据。改这里 = 加/删用例，代码不用动 |
+| `data/urls.json` | test_a6 的参数数据（已是路径，base 由 config 拼接）。改这里 = 加/删用例，代码不动 |
 
 ### practice：本地练手 / 演示（不进仓库，`.gitignore` 已忽略）
 
@@ -74,9 +74,25 @@ allure open allure-report                                 # 起本地服务，�
 |---|---|
 | `.github/workflows/pytest.yml` | CI：push 到 main 自动跑 test_a5/a6，存 Allure 底稿并上传（含 5xx 重试） |
 | `.gitignore` | 忽略生成物：`allure-results/` `allure-report/` `__pycache__/` `practice/` |
+| `conftest.py` | 报告层 + 公共 fixture（`base_url`）：pytest 自动加载，所有测试共享 |
+| `pytest.ini` | pytest 配置：注册 marker（smoke/slow）+ `--strict-markers` |
+| `core/` | 底层封装层：`config.py`（环境/超时）+ `client.py`（`api_get`/`api_post`） |
 | `report.html` `assets/` | 旧 pytest-html 报告产物（历史遗留，已提交，不再生成） |
 
 > 生成物：`allure-results/`（Allure 底稿）、`allure-report/`（烤好的报告）每次跑完自动生成，已忽略不上传。
+
+### 分层框架（执行者 vs 测试开发的分水岭）
+
+把散在测试里的"发请求 + 判状态码"抽出来，分成四层，各管各的。**请求代码消失在了用例里**：
+
+| 层 | 文件 | 管什么 | 想改哪只动这层 |
+|---|---|---|---|
+| 数据层 | `data/urls.json` | 测试输入数据 | 加/删用例 |
+| 底层封装层 | `core/client.py` `core/config.py` | `api_get`/`api_post`、拼 BASE、统一超时 | 加鉴权/日志 |
+| 用例层 | `test_*.py` | 只写业务断言 | 改断言/加用例 |
+| 报告层 | `conftest.py` `pytest.ini` | 公共 fixture、marker、Allure 配置 | 配报告/标记 |
+
+面试视角：测试开发看用例能一眼看懂"在测什么"，脚本执行者看到的是一堆 `requests`。
 
 ## 四、核心概念速查
 
@@ -123,6 +139,7 @@ def test_unknown_path_returns_404():
 - [x] Allure 报告（本地 + CI）
 - [x] 数据驱动外置（urls.json）
 - [x] 测试接入 GitHub Actions（push 自动跑 pytest）
+- [x] 搭分层框架（core 封装 / data 数据 / 用例层 / conftest+pytest.ini 报告层）
 - [ ] Allure 加料：severity / steps / 截图
 - [ ] GitHub Pages 托管报告（报告变网址）
 - [ ] CSV 数据变体、抓包 Charles/Fiddler、Postman 对照、SQL 断言

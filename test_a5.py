@@ -1,9 +1,16 @@
-#a4脚本pytest化
-import requests
+# 第3层 用例层：只写业务断言，不关心怎么发请求。
+# 发请求交给 core/client.py；数据交给 data/；报告交给 conftest + pytest.ini。
+# 对比之前：这里再也看不到 requests.get()/requests.post() 了。
 
+from core.client import api_get, api_post
+
+import pytest
+
+
+@pytest.mark.smoke
 def test_post_echo():
-    r = requests.post(
-        "https://httpbin.org/post",
+    r = api_post(
+        "/post",
         json={"name": "nico", "age": 22},
     )
     data = r.json()
@@ -11,21 +18,25 @@ def test_post_echo():
     assert data["json"]["age"] == 22
     assert r.status_code == 200
 
-# 1. 代码搬进 def test_xxx(): 函数里
-# 2. 去掉 print 那些自我表扬——通过与否让 pytest 自己判断
-# 一个 test_ 函数 = 一个独立用例。
 
-#a2脚本pytest化
-import requests
-
+@pytest.mark.smoke
 def test_get_returns_200():
-    r = requests.get("https://httpbin.org/get")
+    r = api_get("/get")
     assert r.status_code == 200
+
 
 def test_status_returns_200():
-    r = requests.get("https://httpbin.org/status/200")
+    r = api_get("/status/200")
     assert r.status_code == 200
 
+
 def test_user_agent_returns_200():
-    r = requests.get("https://httpbin.org/user-agent")
+    r = api_get("/user-agent")
     assert r.status_code == 200
+
+
+# 分层之后，每层的"变化理由"很清晰：
+#   - 想换个接口地址 → 改 config.py（环境层）
+#   - 想加/减用例 → 改本文件（用例层）
+#   - 想给请求加鉴权/日志 → 改 client.py（封装层）
+#   - 想把某组 URL 变数据 → 改 data/*.json（数据层）
